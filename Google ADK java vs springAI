@@ -1,0 +1,240 @@
+可以。这里我们只比较 Google ADK for Java 2.0 和 Spring AI 2.1.0，不把实验性的 Spring AI Agent 算进去。
+
+这样才能看清楚：Spring AI 已经具备哪些能力，哪些能力需要自己开发，而 Google ADK 又提供了什么额外价值。
+
+一、14 项功能逐一对比
+
+符号说明：
+
+✅ 原生支持
+🟡 可以实现，但需要自行编排或补充开发
+❌ 核心框架没有提供对应的完整能力
+#	功能	Google ADK for Java 2.0	Spring AI 2.1.0	对比结论
+1	LLM Agent	✅ LlmAgent	✅ ChatClient + Tool Calling	都支持
+2	Tool Calling	✅ FunctionTool、ToolNode	✅ @Tool、ToolCallback	都成熟
+3	Multi-Agent	✅ Sequential、Parallel、Loop、Delegation	🟡 可以组合多个 ChatClient	ADK 更完整
+4	Graph Workflow	✅ 原生图工作流	🟡 Java 代码自行编排	ADK 明显领先
+5	Agent Runtime	✅ App、Runner、执行事件	🟡 ChatClient 执行循环	ADK 更完整
+6	Session & Memory	✅ SessionService、事件历史	✅ ChatMemory、Session Memory	都支持
+7	Checkpoint / Resume	✅ 工作流暂停恢复	🟡 会话持久化、部分交互恢复	ADK 更完整
+8	Human-in-the-Loop	✅ 节点暂停、等待输入	✅ Tool Call Confirmation	ADK 流程控制更强
+9	A2A	✅ 原生集成	🟡 通过 Spring AI A2A 集成项目	ADK 集成度更高
+10	MCP	✅ MCP Toolset	✅ MCP Client / Server	都成熟
+11	Streaming	✅ RxJava Flowable	✅ Reactor Flux	都成熟
+12	Observability	✅ OpenTelemetry、节点 Trace	✅ Micrometer、Tracing	各有优势
+13	Development UI	✅ 内置 Dev UI	❌ 无同等级官方 Agent UI	ADK 领先
+14	Spring AI Integration	✅ 可集成 Spring AI	✅ Spring 原生框架	Spring AI 自然更方便
+
+依据 Google ADK 2.0 发布说明、Spring AI 官方 Agent 和 Tool Calling 文档。
+
+整体来看：14 项中，Spring AI 并不是缺少大多数功能。真正拉开差距的是 Agent Runtime、Graph Workflow 和复杂任务恢复。
+
+二、哪些能力 Spring AI 已经足够成熟？
+1. LLM Agent 与 Tool Calling
+
+Spring AI 本身已经能实现完整的工具调用循环。
+
+例如：
+
+用户提出：
+
+查询项目 P001 的物料库存，并分析是否存在缺料。
+
+Spring AI 可以：
+
+理解用户问题。
+调用 MaterialService。
+获取库存数据。
+根据结果决定是否继续调用工具。
+生成最终回答。
+
+ToolCallingAdvisor 可以负责工具调用及模型交互循环。
+
+这种场景完全没有必要引入 Google ADK。
+
+2. Session & Memory
+
+Spring AI 2.1 已经提供更完善的 Session Memory。
+
+包括：
+
+会话历史
+工具调用记录
+事件日志
+上下文压缩
+会话持久化
+
+因此，不能认为只有 Google ADK 才能管理 Agent 的会话状态。
+
+但要注意：
+
+会话恢复和工作流执行恢复是两回事。
+
+会话恢复是重新加载对话上下文。
+
+工作流恢复是知道之前执行到了哪个节点，并从那里继续。
+
+Spring AI Core 在后一方面没有 ADK 那样完整的图执行抽象。
+
+3. MCP
+
+两者都支持 MCP。
+
+对于你现有的 Spring Boot 系统，Spring AI 反而更方便。
+
+例如直接将：
+
+WMS 库存查询
+QC 检验查询
+Shopfloor 物料查询
+
+封装为 Spring AI Tools 或 MCP Server。
+
+没有必要因为使用 MCP 而迁移到 ADK。
+
+三、Google ADK 真正领先的四项能力
+1. Graph Workflow
+
+这是最大的区别。
+
+Spring AI：
+
+你自己控制执行顺序。
+
+例如：
+
+查询库存 → 查询 QC → AI 分析 → 生成报告。
+
+可以使用普通 Java Service、CompletableFuture 等实现。
+
+Google ADK：
+
+可以直接定义节点、边、条件分支、并行汇聚和循环。
+
+而且每个节点可以是：
+
+Java Function
+LLM Agent
+Tool
+子工作流
+
+还可以检查节点输入输出类型。
+
+如果你的 Agent 需要复杂执行流程，这个优势很明显。
+
+2. Agent Runtime
+
+Spring AI 主要提供模型和工具调用的执行能力。
+
+Google ADK 则提供更完整的运行模型：
+
+App
+Runner
+Agent
+Workflow
+Session
+Event
+
+对于复杂 Agent，它能减少你自行设计执行框架的工作。
+
+3. Checkpoint / Resume
+
+例如：
+
+一个 Agent 已经完成：
+
+查询物料。
+查询 QC。
+AI 分析。
+
+执行到人工审批时暂停。
+
+Google ADK 可以利用 Session Events 保存并重建工作流进度，收到输入后继续执行。
+
+Spring AI 也有工具调用确认机制，但如果需要完整的多节点任务恢复，通常需要自己实现执行状态管理。
+
+ADK 的优势是提供了相应的框架机制，而不是保证任何外部操作都能自动安全重试。
+
+4. Development UI
+
+Google ADK 提供开发界面，可以查看：
+
+Agent 结构
+Workflow Graph
+执行事件
+节点运行情况
+
+Spring AI Core 没有提供完全对应的官方 Agent 可视化调试界面。
+
+不过你可以通过 Micrometer、OpenTelemetry 和自己的 Vue 3 页面构建监控功能。
+
+四、Spring AI 反而更有优势的地方
+
+前面的14项偏向 Agent 执行能力，但对企业系统而言，还应该补充几个维度。
+
+维度	Google ADK	Spring AI
+Spring Boot 原生集成	需要适配	✅
+Spring Security 集成	通过应用集成	✅ 更自然
+RAG	可以实现	✅ 原生支持
+VectorStore	依赖相关工具和集成	✅ 统一抽象
+PostgreSQL pgvector	需要适配	✅ 直接集成
+Advisors 扩展机制	使用 ADK 插件、回调等机制	✅ 原生
+模型提供商抽象	支持多模型	✅ ChatModel 统一抽象
+现有 Spring Service 复用	可以	✅ 更直接
+Spring 生态运维	需要整合	✅ 更自然
+
+尤其是 RAG + PostgreSQL pgvector + Spring Security + 业务 Service，Spring AI 对你的技术栈非常合适。
+
+五、针对你的企业 AI 平台，怎么选择？
+
+我建议按复杂程度分成三类。
+
+业务场景	推荐
+企业知识库问答	Spring AI
+WMS / Shopfloor 数据查询助手	Spring AI
+RAG + MCP	Spring AI
+多工具自主调用	Spring AI
+多 Agent 协作	Google ADK
+复杂 Graph Workflow	Google ADK
+长任务、暂停、恢复	Google ADK
+需要可视化调试 Agent	Google ADK
+我更推荐的架构
+
+对于你的 Spring Boot + Vue 3 平台，可以采用：
+
+Spring Boot 负责业务系统，Spring AI 负责模型集成，Google ADK 负责复杂 Agent 编排。
+
+不过，这并不意味着三个框架必须同时使用。
+
+更实际的做法是：
+
+第一阶段： 保留现有 Spring AI，继续开发问答、RAG、Tool Calling。
+
+第二阶段： 选一个复杂任务，例如“项目生产准备分析”，用 Google ADK 做 POC。
+
+第三阶段： 如果 ADK 在复杂编排、暂停恢复和执行监控方面确实降低了开发成本，再将这些任务迁移到 ADK。
+
+六、最终结论
+
+如果只比较你列出的14项：
+
+Spring AI 强在模型集成、工具调用、RAG、MCP 和 Spring 生态。
+Google ADK 强在多 Agent、Graph Workflow、Runtime、Checkpoint 和开发调试。
+
+两者不是简单的谁取代谁。
+
+我的建议是：现有 Spring AI 不动，复杂 Agent 优先评估 Google ADK for Java 2.0。
+
+但有一个特别值得注意的地方：
+
+你之前一直关心 Agent 卡住检测、执行状态、失败重试、幂等、断点恢复。
+
+如果这些是你的核心需求，那么选型时最重要的并不是14项功能是否打勾，而是验证：
+
+Spring Boot 重启后能否恢复任务。
+多实例是否会重复执行。
+外部工具调用成功但响应丢失时怎么办。
+执行过程是否能完整记录到 PostgreSQL。
+Vue 3 是否能实时展示节点状态。
+
+这五项测试，比框架功能数量更能决定它是否适合你的生产系统。
